@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import math
 import shutil
+import html
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.pagesizes import letter
@@ -12,6 +13,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph
 from reportlab.graphics.shapes import Drawing, Line, PolyLine, String, Group
 from reportlab.graphics import renderPDF, renderSVG
 from build_submission import OUT, ROOT, seal
+from submission_listening import load_notes, key, coverage
 
 
 def masking_plot(frame):
@@ -48,6 +50,7 @@ def masking_plot(frame):
 
 def build():
     rows=json.loads((OUT/'results'/'measurements.json').read_text())
+    notes=load_notes(OUT)
     frame=json.loads((OUT/'figures'/'masking_frame.json').read_text())
     for name,file in [('ShortTimes','times.ttf'),('ShortBold','timesbd.ttf')]:
         pdfmetrics.registerFont(TTFont(name,str(Path('C:/Windows/Fonts')/file)))
@@ -55,7 +58,7 @@ def build():
     title=ParagraphStyle('title',fontName='ShortBold',fontSize=14,leading=17,spaceAfter=8)
     heading=ParagraphStyle('heading',fontName='ShortBold',fontSize=11.5,leading=14,spaceBefore=5,spaceAfter=5)
     bullet=ParagraphStyle('bullet',fontName='ShortTimes',fontSize=10.5,leading=12,
-        leftIndent=11,firstLineIndent=0,bulletIndent=0,spaceAfter=4)
+        leftIndent=11,firstLineIndent=0,bulletIndent=0,spaceAfter=3)
     story=[Paragraph('LAC — submission results',title)]
     web=['<h1>LAC — submission results</h1>']
     def section(text):
@@ -75,14 +78,22 @@ def build():
     b(f"The combined curve lowers masking thresholds across much of the mid-frequency range. At 96 kb/s, {changed} of 25 band precisions change, redistributing the same bit budget.")
     section('3. Compression and evaluation report')
     b('Below, target and actual rates match. Size and ratio apply to <b>each</b> baseline and combined file. Error comparisons are combined versus baseline.')
+    if coverage(OUT)[0]:
+        b('Quoted listening notes are from original-versus-combined comparisons. Baseline listening notes are not recorded.')
     assert len(rows)==18
     for i in range(0,18,2):
         base,combined=rows[i:i+2]
         assert base['model']=='baseline' and combined['model']=='tonal_temporal_spreading_mapping'
         outcome='lower overall error' if combined['rmse']<base['rmse'] else 'higher overall error'
-        b(f"<b>{base['source'].title()}, {base['actualKbps']} kb/s:</b> {base['bytes']:,} bytes; {base['compressionRatio']:.0f}:1; {outcome}.")
+        note=notes.get(key(combined),{}).get('audibleArtifacts','').strip()
+        observation=f' <i>“{html.escape(note)}”</i>' if note else ''
+        b(f"<b>{base['source'].title()}, {base['actualKbps']} kb/s:</b> {base['bytes']:,} bytes; {base['compressionRatio']:.0f}:1; {outcome}.{observation}")
     b('<b>Accounting:</b> headers, side information and padding included; reference: 48 kHz mono, 16-bit PCM, 768 kb/s. No target-rate discrepancies.')
-    b('<b>Listening — all 18 conditions:</b> not yet assessed; audible improvement or deterioration remains undetermined.')
+    recorded,_=coverage(OUT)
+    if not recorded:
+        b('<b>Listening — all 18 conditions:</b> not yet assessed; audible improvement or deterioration remains undetermined.')
+    else:
+        b('<b>Listening coverage:</b> all nine combined-PAM conditions recorded; the nine baseline conditions remain unassessed. Audible improvement over baseline is undetermined.')
     b('<b>Limitations:</b> measured error does not establish perceived quality. Castanets has higher pre-onset error at 64 and 128 kb/s despite mixed overall results; combined testing cannot isolate individual PAM effects.')
     def footer(c,d):
         c.setFont('ShortTimes',9); c.drawRightString(540,28,str(d.page))
@@ -93,6 +104,6 @@ def build():
 
 if __name__=='__main__':
     build()
-    for name in ['build_submission.py','build_short_report.py']:
+    for name in ['build_submission.py','build_short_report.py','submission_listening.py']:
         shutil.copy2(ROOT/'stages'/name,OUT/'source'/'stages'/name)
     seal()

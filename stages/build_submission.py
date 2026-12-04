@@ -20,6 +20,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, PageBreak
+from submission_listening import coverage, merge_measurements, worksheet
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / 'outputs' / 'submission_all_pam_work'
@@ -92,6 +93,7 @@ def assemble():
     for name in ['BASELINE.md', 'BITSTREAM.md']:
         copy(ROOT / 'docs' / name, OUT / 'source' / 'docs' / name)
     write_instructions(rows)
+    rows=merge_measurements(rows,OUT)
     write_report(rows)
     return rows
 
@@ -168,21 +170,24 @@ The primary comparison is the combined four-PAM configuration requested by the
 user. It measures their joint effect and does not isolate individual contributions.
 No individual-PAM or non-PAM experimental result sets are included.
 '''
+    recorded,baseline=coverage(OUT)
+    if recorded:
+        text=text.replace('Listening observations are NOT YET ASSESSED for all 18 conditions. This is the\nremaining assignment item; the included worksheet contains no invented ratings.',
+            f'Listening observations are recorded for {recorded} of 18 conditions ({baseline} baseline).\nSee listening_observations.csv; unrecorded conditions remain unassessed.')
+        text=text.replace('Unfilled listening records','Listening records and remaining blanks')
     (OUT / 'START_HERE.txt').write_text(text, encoding='utf-8')
     (OUT / 'source' / 'README.txt').write_text('See ../START_HERE.txt for setup, standalone decoding and reproduction.\n', encoding='utf-8')
     fields = ['source', 'model', 'targetKbps', 'actualKbps', 'status', 'timeRegion', 'audibleArtifacts', 'comparisonNotes', 'playbackEquipment']
-    with (OUT / 'listening_observations.csv').open('w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=fields); writer.writeheader()
-        for r in rows:
-            writer.writerow({k:r[k] for k in fields[:4]} | {'status':'Not yet assessed'})
-    body = '<h1>Listening observations</h1><p>All conditions are unassessed. Enter your own observations; blank cells are not ratings. Use the same playback gain and aligned time regions.</p>'
-    for r in rows:
-        model = 'Baseline' if r['model']=='baseline' else 'Combined PAM'
-        body += f'<h2>{r["source"].title()}, {model}, {r["actualKbps"]} kb/s</h2><p>Time region: ______ &nbsp; Equipment: ______</p><p contenteditable="true" class="entry">Not yet assessed — enter listening observations here.</p>'
-    (OUT / 'listening_worksheet.html').write_text('<!doctype html><meta charset="utf-8"><style>body{font:18px Georgia;max-width:850px;margin:40px auto}h2{font-size:20px}.entry{border:1px solid #aaa;min-height:70px;padding:12px} @media print{h2{break-after:avoid}.entry{break-inside:avoid}}</style>'+body, encoding='utf-8')
+    if not (OUT / 'listening_observations.csv').exists():
+        with (OUT / 'listening_observations.csv').open('w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=fields); writer.writeheader()
+            for r in rows:
+                writer.writerow({k:r[k] for k in fields[:4]} | {'status':'Not yet assessed'})
+    worksheet(OUT,rows)
 
 
 def write_report(rows):
+    recorded,baseline=coverage(OUT)
     fontdir=Path('C:/Windows/Fonts')
     if (fontdir/'times.ttf').exists():
         for name,file in [('Times-Roman','times.ttf'),('Times-Bold','timesbd.ttf'),('Times-Italic','timesi.ttf'),('Times-BoldItalic','timesbi.ttf')]:
@@ -217,7 +222,7 @@ def write_report(rows):
 
     h('LAC compression and evaluation results')
     p(f'{TODAY}. Baseline versus the combined four-PAM configuration. Three 10-second excerpts, two models and three fixed bitrates: 18 encoded files and 18 decoded WAVs.')
-    p('The combined PAM increased global SNR in eight of nine matched-rate comparisons. Castanets at 64 kb/s decreased by 0.173 dB. Pre-onset error decreased in seven of nine comparisons; castanets at 64 and 128 kb/s increased. These are objective results; listening observations are not yet assessed for any condition.')
+    p('The combined PAM increased global SNR in eight of nine matched-rate comparisons. Castanets at 64 kb/s decreased by 0.173 dB. Pre-onset error decreased in seven of nine comparisons; castanets at 64 and 128 kb/s increased. '+(f'Listening observations are recorded for {recorded} conditions, including {baseline} baseline conditions.' if recorded else 'Listening observations are not yet assessed.'))
     h('Inputs and fixed codec settings')
     p('The first 10 seconds of the supplied EBU SQAM harpsichord, castanets and English female speech recordings were averaged across channels and resampled from 44.1 to 48 kHz without level normalization. All three supplied originals were stereo, including the speech file. Every prepared clip contains 480,000 mono samples. The included MAT files retain the authoritative double samples; float32 WAVs provide playback copies.')
     p('Both versions use a 2048-sample sine-window MDCT, 1024 coefficients and a 1024-sample hop. Boundary padding, inverse MDCT and overlap-add restore the original alignment and length. The quantizer, greedy bit allocator, direct binary packing and decoder are identical. Huffman coding, bandwidth extension, VBR, the bit bucket, piecewise allocation and all five codec experiments are disabled.')
@@ -257,7 +262,10 @@ def write_report(rows):
     table(['Source','Model','kb/s','Pre-onset MSE','Post-onset MSE'],
         [[source(r),model(r),r['actualKbps'],f"{r['preOnsetMSE']:.3e}",f"{r['postOnsetMSE']:.3e}"] for r in rows],[86,70,44,134,134])
     p('The combined PAM lowers pre-onset MSE for all harpsichord and speech rates and for castanets at 96 kb/s. Castanets pre-onset MSE rises by 3.843 dB at 64 kb/s and 2.287 dB at 128 kb/s. Thus the combined setting does not consistently reduce transient-related error. The single detected harpsichord onset limits generalization.',True)
-    p('For every condition, listening status is <b>Not yet assessed</b>. No preference, transparency rating or absence of audible artifacts is claimed. listening_observations.csv provides one row per condition for the listener’s observations, time region and equipment. The assignment explicitly requests these observations.',True)
+    if recorded:
+        p('The listener recorded original-versus-combined comparisons for all nine combined-PAM conditions. Reports include audible compression or pre-echo in harpsichord and castanets, spectral errors and pre-echo in speech at 64 kb/s, and favorable speech observations at 96/128 kb/s. Exact notes and regions are in listening_observations.csv; original JSON records and the confirmed speech-128 attribution are in results/. Baseline listening remains unassessed, so no audible baseline-versus-combined preference is established.',True)
+    else:
+        p('For every condition, listening status is <b>Not yet assessed</b>. listening_observations.csv provides one row per condition for the listener’s observations, time region and equipment.',True)
 
     page(); h('Validation, reproducibility and limitations')
     transform=read_json(OUT/'validation'/'transform.json')
@@ -270,7 +278,7 @@ def write_report(rows):
     p('The archive contains the 18 encoded/decoded pairs, three prepared reference excerpts, full-precision measurements, settings, plotting data, validation records and source code. SHA256SUMS.txt records file integrity hashes. Output labels identify source, model and target rate; measurements.csv gives the matching actual rate. Both models preserve original levels and sample alignment.')
     h('Limits of the results')
     p('The joint four-PAM comparison cannot attribute changes to one feature. It is broader than the assignment’s requested single-improvement investigation. Numerical gains do not prove audible gains. The hearing reference is assumed, masking is simplified, the allocator is greedy and finite bit budgets can exceed estimated allowances. Fixed windows can still spread quantization error around attacks. Speech was not used to tune parameters; no further parameter choices were made from its final results.')
-    p('Listening observations remain unassessed. The combined version helps several numerical measures but harms others; it should not be described as uniformly better.')
+    p(('Baseline listening observations remain unassessed. ' if recorded else 'Listening observations remain unassessed. ')+'The combined version helps several numerical measures but harms others; it should not be described as uniformly better.')
     h('References and implementation details')
     p('Technical background: <link href="https://www.mdpi.com/2076-3417/9/14/2854" color="blue">Herre and Dick, Psychoacoustic Models for Perceptual Audio Coding—A Tutorial Review (2019)</link>; <link href="https://www.linkwitzlab.com/Brandenburg_mp3_aac.pdf" color="blue">Brandenburg, MP3 and AAC Explained</link>. The codec is an educational adaptation, not a standard AAC or MP3 implementation.',True)
     p('Source audio: <link href="https://qoaformat.org/samples/" color="blue">QOA-hosted EBU SQAM collection</link>; <link href="https://qc.ebu.io/testmaterials/523/" color="blue">EBU sound-system testing and evaluation terms</link>. No supplied reference PDFs or full-length source recordings are redistributed in this package. The MATLAB source and configuration specify the implemented formulas and constants.',True)
