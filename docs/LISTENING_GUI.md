@@ -14,6 +14,10 @@ Each encoded side has a **Piecewise saving / bit bucket...** button. The dialog 
 
 ## Comparing versions
 
+Hover over checkboxes, dropdowns, buttons or numeric options for short explanations. This includes each setting in the allocation and codec-experiment dialogs. Tooltips use MATLAB's native hover display and remain available on disabled controls.
+
+The bandwidth-extension checkbox has a separate **Legacy mirroring / Expanded SBR** selector. Legacy preserves the previous codec behavior; expanded adds complex subband patching, short transient envelopes, inverse filtering, noise and explicit tone reconstruction. Both remain custom `.lac` tools outside the PAM-only assignment comparison. Expanded SBR's VBR allowance applies only to its low-band core. See [design and results](EXPANDED_SBR.md). Close existing GUI windows and run `listening_gui` again to load these controls.
+
 The additional **Codec experiments (5 options)...** button opens independent zero-run, per-file Huffman, smarter-quantizer, PE, and variable-window switches. Its Huffman scope setting optionally allows local per-window books, with metadata-inclusive size guards. PE works independently with fixed windows. Variable windows are clearly marked outside assignment dimensions. All five must remain off for the required PAM-only comparisons; see the README's settings table and [CODEC_EXPERIMENTS.md](CODEC_EXPERIMENTS.md). Applying changes marks the comparison for reload. Open a fresh GUI window after updating the source.
 
 1. Choose harpsichord, castanets, or the explicitly labelled final-test speech excerpt.

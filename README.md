@@ -22,6 +22,8 @@ listening_gui
 
 Choose an excerpt, configure A/B as original or encoded audio, and click **Load / generate comparison**. Play or switch sides at the same position. The GUI includes feature toggles, CBR/VBR controls, looping, actual bitrate, compression percentage, and saved listening notes. Missing versions are generated and cached.
 
+Hover over any option for a short explanation, including settings in the advanced dialogs.
+
 For your own audio, click **Open audio file...**, select a file, then **Load / generate comparison**. The full file is converted to 48 kHz mono for both sides, preserving levels and leaving the source untouched. Longer files take longer to encode; WAV or FLAC avoids prior lossy compression.
 
 **Built-in assignment excerpts:** place the three SQAM WAVs in the project root, then run `lac_setup; stage1_prepare_inputs`. See [input preparation](docs/WORKFLOWS.md#prepare-the-audio) for filenames and downloads. This step is unnecessary when using **Open audio file...**; a new clone may initially report that the default prepared excerpt is missing. Open a fresh GUI window after updating the code.
@@ -54,7 +56,7 @@ All improvements default **off** and are independently selectable. Their effects
 | Smarter quantizer | Tries more step sizes at each bit width to find better error/bit-cost choices. | No |
 | Perceptual entropy (PE) | Guides precision and transient detection with fixed or variable windows. | No |
 | Variable MDCT windows | Uses short transforms around attacks to limit pre-echo; changes the required transform dimensions. | No |
-| Bandwidth extension | Reconstructs content above 12 kHz using lower-frequency content and shaping parameters. | No |
+| Bandwidth extension | Choose legacy mirroring or expanded SBR with transient envelopes, patching, noise and tone reconstruction above 12 kHz. | No |
 | Variable bitrate (VBR) | Targets PAM-relative distortion instead of a fixed file bitrate. | No |
 | Piecewise bit saving | Reserves adjustable fractions of refinement bits across three noise-to-mask ratio ranges. | No |
 | Bit bucket | Carries unused fixed-rate capacity forward to later frames. | No |
@@ -68,3 +70,5 @@ In VBR, lower distortion settings demand more precision; +9/+12 dB allow more er
 Code lives in `src/`, runnable workflows in `stages/`, verification scripts in `tests/`, and detailed algorithms/results in `docs/`. The root contains the GUI launcher and session setup function.
 
 [Documentation index](docs/README.md) · [Reproduction commands](docs/WORKFLOWS.md) · [Listening controls](docs/LISTENING_GUI.md)
+
+[Expanded SBR](docs/EXPANDED_SBR.md) is a custom `.lac` mode, not standards-compliant HE-AAC. Its measured benefits are mixed.

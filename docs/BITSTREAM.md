@@ -1,6 +1,6 @@
-# LAC1 binary format, versions 1 through 5
+# LAC1 binary format, versions 1 through 6
 
-Versions 1–4 below describe the established baseline/coding/rate-control paths. Version 5, specified at the end, carries the additional codec experiments. The decoder accepts all five; unknown versions are rejected.
+Versions 1–4 below describe the established baseline/coding/rate-control paths. Version 5 carries the additional codec experiments. Version 6 wraps a version 1–5 low-band core with expanded SBR side data. The decoder accepts all six; unknown versions are rejected. The version-6 outer header differs after byte 11.
 
 All multi-byte header integers are unsigned little-endian. Frame bit fields are MSB first, with the first bit in bit 7 of the first byte. There is no Huffman coding, bit reservoir, checksum, or external codebook in version 1.
 
@@ -178,3 +178,44 @@ Step reconstruction is unchanged. In a short frame, coefficients are eight chron
 Let the macroframe origin be `(frame−1)*1024` in the stream padded by 1024 zeros at its start. A short transform u begins at origin+448+(u−1)*128 and has length 256. Long/start/stop transforms have length 2048 and begin at the origin. The normalized MDCT/IMDCT basis uses its own N (1024 or 128). Long windows are the original sine. Start is long rising half, 448 ones, short falling half, 448 zeros. Stop is its time reverse. Short windows use the full short sine.
 
 Legal transitions are long→long/start, start→short, short→short/stop, stop→long/start. The first mode is long/start and the last long/stop. These constraints are checked before synthesis. Apply the matching synthesis windows, overlap-add at the specified offsets, remove 1024 leading samples, and return L samples. No PAM, detector, PE metric, or quantizer-search setting is needed at decode time.
+
+
+## Version 6: expanded SBR
+
+This is a custom LAC container, not ISO SBR syntax. The fixed 48-byte outer header is:
+
+| Offset | Type | Value |
+| --- | --- | --- |
+| 0 | 4 bytes | `LAC1` |
+| 4 | uint16 | 6 |
+| 6 | uint16 | 0 = fixed bitrate, 1 = VBR; other values invalid |
+| 8 | uint32 | 48000 Hz |
+| 12 | uint64 | Original sample count L |
+| 20 | uint32 | Complete-file target bits/s; zero for VBR |
+| 24 | uint32 | Embedded core byte count C |
+| 28 | uint32 | Used SBR side bits S |
+| 32 | uint16 | Complex analysis length: 512 |
+| 34 | uint16 | Subband hop: 128 |
+| 36 | uint16 | First reconstructed high bin, zero-based: 128 (12 kHz) |
+| 38 | uint16 | High-band group count: 8 |
+| 40 | float64, little-endian | Core amplitude restoration scale, finite and in [1,4] |
+
+Follow with `ceil(S/8)` side bytes, C embedded core bytes, then zero outer padding. The embedded file must be version 1–5 with its legacy bandwidth-extension flag off. Nested version 6 is rejected. Sample counts, sample rate and CBR/VBR mode must match between the outer header and decoded core. Core flags, framing, checks and coding modes are otherwise those of its own version.
+
+The subband frame count is `F = ceil((L+384)/128)`; block count is `B = ceil(F/8)`. Side fields are MSB-first:
+
+1. B one-bit split flags, in block order. A zero flag gives one envelope for up to eight frames; one gives consecutive envelopes of up to two frames. Clip the last block/envelope to F. All envelope boundaries follow from these flags and F.
+2. For each envelope in time order, for each of eight high groups in frequency order:
+   - Envelope update: one flag. Zero means a four-bit delta code 0–14, giving a change of -7 through +7 from the same group's previous envelope code; code 15 is invalid. One means an absolute eight-bit envelope code. Initial previous codes are zero. Reconstructed codes must lie in 0–255.
+   - Code zero denotes silence and ends this group's fields. Otherwise, target mean normalized FFT-bin power in dB is `-126 + (code-1)/2`.
+   - Three-bit patch index 0–6; 7 is invalid. Source bins are `16 + 16*index` through `31 + 16*index`, zero-based.
+   - Two-bit inverse-filter strength 0–3, interpreted as value/3.
+   - Three-bit noise fraction 0–7, interpreted as value/7 of the non-tonal target energy.
+   - One-bit explicit-tone flag. If set, an eight-bit frequency code and three-bit energy-share code follow. Frequency is `128 + 16*group + floor(code/16) + (mod(code,16)-8)/16`, for zero-based group 0–7. Tone energy share is `(shareCode+1)/8`.
+3. Zero bits align S to a byte boundary. The parser must consume exactly S bits and reject nonzero remaining bits.
+
+Bounds `41*B <= S <= 929*B` reject impossible counts before allocating side structures. The decoder also checks available bytes, dimensions, core magic/version, nested-mode restrictions, all field ranges, exact payload consumption and zero padding. This format has no checksum; syntax validation does not detect every possible corruption that changes one legal value to another.
+
+CBR total bytes are `floor(L/48000 * targetBitsPerSecond/8)`. The encoder reserves the outer header and side bytes first, then selects the highest representable integer core bit/s rate that fits. The core stores its own smaller rate. Rounding leftovers are zero outer padding, limited by the reader to `ceil(L/48000/8)+1` bytes. VBR has no outer padding: total bytes equal `48 + ceil(S/8) + C`.
+
+The decoder reconstructs the embedded core, restores the stored scale, analyzes it with the custom complex filter bank, reconstructs the high bands and synthesizes exactly L output samples. Algorithm constants, patch phase correction, deterministic noise and harmonic/gain rules are specified by `src/+pac/sbr_reconstruct.m` and described in [EXPANDED_SBR.md](EXPANDED_SBR.md). Neither the PAM nor encoder diagnostics are used.

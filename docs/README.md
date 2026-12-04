@@ -19,6 +19,7 @@ Start with the [project README](../README.md) for setup, listening, and a short 
 | [Tonal maskers](TONAL_MASKERS.md) | Tonality estimation and tonal/noise masking comparison |
 | [Final PAM options](FINAL_PAM_OPTIONS.md) | Adaptive spreading, enhanced band mapping, and all 16 PAM combinations |
 | [Coding features](CODING_FEATURES.md) | Original fixed Huffman and bandwidth extension |
+| [Expanded SBR](EXPANDED_SBR.md) | Complex subbands, adaptive envelopes, patching, noise/tone reconstruction and measured limitations |
 | [Variable bitrate](VARIABLE_BITRATE.md) | Quality targets, file rates, and compression percentages |
 | [Piecewise allocation](PIECEWISE_ALLOCATION.md) | Saving ratios, bit bucket, and accounting |
 | [Codec experiments](CODEC_EXPERIMENTS.md) | Zero runs, learned books, smarter quantization, PE, and switched windows |

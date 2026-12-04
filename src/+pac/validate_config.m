@@ -3,6 +3,7 @@ base = codec_config();
 pac.rate_settings(cfg);
 pac.allocation_settings(cfg);
 pac.experiment_settings(cfg);
+pac.sbr_mode(cfg);
 assert(cfg.sampleRate == 48000 && cfg.hop == 1024 && ...
     cfg.windowLength == 2048,'pac:Config','Required transform dimensions changed.');
 assert(isscalar(cfg.targetKbps) && isfinite(cfg.targetKbps) && ...

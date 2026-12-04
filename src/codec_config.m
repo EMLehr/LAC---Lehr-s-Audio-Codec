@@ -5,6 +5,7 @@ cfg.hop = 1024;
 cfg.windowLength = 2048;
 cfg.targetKbps = 96;
 cfg.rateMode = 'cbr'; % Fixed total-file bitrate remains the assignment baseline.
+cfg.bwe.mode = 'legacy'; % Optional expanded SBR; master bandwidthExtension stays off.
 cfg.vbr.distortionDB = 0; % VBR allowance multiplier = 10^(dB/10); lower is stricter.
 cfg.allocation=struct('enabled',false,'boundariesDB',[-6 -9 -15], ...
     'savedNumerator',[1 1 1],'savedDenominator',[4 2 1],'stopDB',-24);

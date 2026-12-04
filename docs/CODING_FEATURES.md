@@ -45,6 +45,8 @@ The fixed-rate file size does not shrink. `entropySavingsBits` reports the diffe
 
 ## SBR-inspired bandwidth extension
 
+This section documents the original **Legacy mirroring** mode. A separate, default-legacy selector now offers [Expanded SBR](EXPANDED_SBR.md) with a version-6 container and additional reconstruction stages. The old version-2 behavior is retained.
+
 The motivating idea is parametric high-frequency reconstruction from lower-frequency content and compact envelope information, as reviewed in [Herre and Dick, section 4.1](https://www.mdpi.com/2076-3417/9/14/2854). This implementation is a simplified MDCT-domain experiment, not standardized SBR or HE-AAC. It uses spectral mirroring rather than a commercial SBR filterbank and transposition system.
 
 The version-2 design fixes the boundary at 12 kHz so the 512 lower coefficients can supply a template for the 512 upper coefficients while preserving the required full-size MDCT. The existing auditory band crossing this boundary is split, increasing the band count from 25 to 26. PAM settings are held fixed, but this necessary band-boundary change also affects the adjacent band's analysis/allocation. The boundary is a design choice made before these comparisons, not an experimentally selected optimum or a runtime parameter.

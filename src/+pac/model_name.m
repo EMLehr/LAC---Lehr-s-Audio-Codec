@@ -27,6 +27,7 @@ if cfg.features.huffman
 end
 if cfg.features.bandwidthExtension
     if strcmp(name,'baseline'), name='bwe'; else, name=[name '_bwe']; end
+    if strcmp(pac.sbr_mode(cfg),'expanded'), name=[name '_expanded_sbr']; end
 end
 [e,~]=pac.experiment_settings(cfg);
 for option={'zeroRun','fileHuffman','smartQuantizer','perceptualEntropy','variableWindows'}

@@ -7,6 +7,11 @@ fseek(fid,0,'eof'); fileBytes=ftell(fid); fseek(fid,0,'bof');
 assert(fileBytes>=36,'pac:Format','Truncated header.');
 assert(strcmp(char(fread(fid,4,'*uint8')'),'LAC1'),'pac:Format','Invalid magic.');
 version=read(1,'uint16'); flags=read(1,'uint16'); fs=read(1,'uint32');
+if version==6
+    clear guard
+    if nargin<2, outputWav=''; end
+    [y,info]=pac.decode_sbr(inputPath,outputWav); return
+end
 if version==5
     clear guard
     if nargin<2, outputWav=''; end

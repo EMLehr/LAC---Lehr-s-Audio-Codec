@@ -90,7 +90,7 @@ def assemble():
                 copy(path, OUT / 'source' / path.relative_to(ROOT))
     for name in ['lac_setup.m', 'listening_gui.m']:
         copy(ROOT / name, OUT / 'source' / name)
-    for name in ['BASELINE.md', 'BITSTREAM.md']:
+    for name in ['BASELINE.md', 'BITSTREAM.md', 'EXPANDED_SBR.md']:
         copy(ROOT / 'docs' / name, OUT / 'source' / 'docs' / name)
     write_instructions(rows)
     rows=merge_measurements(rows,OUT)

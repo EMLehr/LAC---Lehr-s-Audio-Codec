@@ -152,23 +152,37 @@ classdef ListeningApp < handle
                 'Smarter quantizer search','Perceptual entropy: detection and allocation', ...
                 'Variable MDCT windows (experimental; outside assignment dimensions)'};
             checks=gobjects(5,1);
-            for k=1:5, checks(k)=uicheckbox(box,'Text',labels{k},'Value',e.(names{k})); end
+            tips={ ...
+                'Stores consecutive zero coefficients as short runs. This preserves the quantized values; it is used only when its bit cost is worthwhile.', ...
+                'Learns shorter codes for common coefficient magnitudes in this audio. Includes the codebook cost and falls back when the complete representation would be larger.', ...
+                'Tries additional quantization step sizes, including limited clipping, to find a better trade-off between bit cost and masking-relative error. Encoding takes longer.', ...
+                'Estimates how much precision each band needs and gives extra protection to difficult sounds and attacks. Works with fixed or variable windows; this is not entropy compression.', ...
+                'Switches to eight short transforms around sharp attacks to reduce time smearing. May sacrifice frequency detail; outside the assignment fixed-window requirement.'};
+            for k=1:5, checks(k)=uicheckbox(box,'Text',labels{k},'Value',e.(names{k}),'Tooltip',tips{k}); end
             row=uigridlayout(g,[1 2],'ColumnWidth',{250,'1x'},'Padding',0);
             uilabel(row,'Text','Huffman book selection');
             scope=uidropdown(row,'Items',{'One per file','Per file + per-window books'},'ItemsData',{'file','window'},'Value',e.huffmanScope);
+            scope.Tooltip='One per file shares a learned codebook. Per-window mode also tries local books and keeps them only when their complete payload, including book metadata, is smaller.';
             keys={'stepRadius','peStrengthDB','attackProtectionDB','attackRatio'};
             labels={'Quantizer step search radius','PE precision boost (dB)','Attack protection (dB)','Energy jump ratio for attacks'};
             limits={[1 8],[0 12],[0 24],[2 100]}; numeric=gobjects(4,1);
+            tips={'Number of neighboring stored step sizes searched in each direction. Larger searches take longer and may find better quantizers.', ...
+                'Maximum extra precision requested by the perceptual-entropy estimate. Larger values tighten masking allowances and can cost more bits.', ...
+                'Extra precision requested near detected attacks. Larger values may reduce transient error but leave fewer bits for other sounds.', ...
+                'Energy increase needed to identify an attack. Lower values detect more attacks; perceptual entropy can further lower the switching threshold.'};
             for k=1:4
                 row=uigridlayout(g,[1 2],'ColumnWidth',{250,'1x'},'Padding',0);
                 uilabel(row,'Text',labels{k}); numeric(k)=uieditfield(row,'numeric','Value',e.(keys{k}),'Limits',limits{k});
+                numeric(k).Tooltip=tips{k};
             end
             numeric(1).RoundFractionalValues='on';
             uilabel(g,'Text','PE works with fixed or variable windows. Without PE, window switching uses energy detection. Local Huffman books must reduce complete payload bytes, including their metadata. All options default off.', ...
                 'WordWrap','on');
             message=uilabel(g,'Text','','FontColor',[.8 .15 .15]);
             apply=uibutton(g,'Text','Apply experiments','ButtonPushedFcn',@(~,~) app.applyExperiments(side));
+            apply.Tooltip='Save these settings for this side. Then load the comparison to generate the audio.';
             app.UI.ExperimentDialog=struct('Figure',fig,'Checks',checks,'Scope',scope,'Numeric',numeric,'Message',message,'Apply',apply);
+            app.wrapTooltips(fig);
         end
         function allocationControls(app,side)
             if app.Busy, return; end
@@ -178,6 +192,7 @@ classdef ListeningApp < handle
                 'Position',[180 110 650 560],'WindowStyle','modal');
             g=uigridlayout(fig,[10 1],'RowHeight',{28,42,130,32,32,32,36,'1x',24,32},'RowSpacing',6);
             enabled=uicheckbox(g,'Text','Enable piecewise bit saving','Value',p.enabled);
+            enabled.Tooltip='As quantization error drops below your masking-relative boundaries, reserve the chosen fraction of further bits. VBR files can shrink; fixed-rate savings can fill the bit bucket or become padding.';
             uilabel(g,'Text','NMR = error relative to PAM allowance. Lower is better. Above the first boundary, all available refinement bits may be spent.', ...
                 'WordWrap','on');
             table=uigridlayout(g,[4 5],'ColumnWidth',{150,65,30,65,'1x'},'RowHeight',{22,26,26,26},'Padding',0);
@@ -190,16 +205,23 @@ classdef ListeningApp < handle
                 uilabel(table,'Text','in');
                 denominator(k)=uieditfield(table,'numeric','Value',p.savedDenominator(k),'Limits',[1 1000],'RoundFractionalValues','on');
                 uilabel(table,'Text','bits saved');
+                boundary(k).Tooltip='Noise-to-mask ratio (NMR): quantization error relative to the PAM allowance. 0 dB equals the allowance; negative values mean less error. Boundaries must become more negative down the table.';
+                numerator(k).Tooltip='x in y bits saved: reserve x of every y proposed refinement bits in this layer. Use 0 to save none, or x equal to y to stop paid refinement.';
+                denominator(k).Tooltip='y in x in y bits saved: the total number of bits in the ratio. For example, 1 in 4 bits saved reserves one quarter. Every layer has its own ratio.';
             end
             row=uigridlayout(g,[1 2],'ColumnWidth',{270,'1x'},'Padding',0);
             uilabel(row,'Text','Final refinement limit (NMR dB)');
             final=uieditfield(row,'numeric','Value',p.stopDB,'Limits',[-60 30]);
+            final.Tooltip='Stop seeking further precision at this masking-relative error. In piecewise VBR, its ordinary allocation cost defines the starting budget. Saving bits means the final error can remain above this limit.';
             bucket=uicheckbox(g,'Text','Enable bit bucket (fixed bitrate only)','Value',r.enabled);
+            bucket.Tooltip='Carries unused capacity from earlier frames to harder later frames. It cannot borrow from the future. The total fixed-rate file size stays the same; unused capacity becomes padding.';
             row=uigridlayout(g,[1 4],'ColumnWidth',{125,80,230,'1x'},'Padding',0);
             uilabel(row,'Text','Capacity (frames)');
             capacity=uieditfield(row,'numeric','Value',r.capacityFrames,'Limits',[0 100],'RoundFractionalValues','on');
             uilabel(row,'Text','Saving target when piecewise is off');
             target=uieditfield(row,'numeric','Value',r.targetDB,'Limits',[-60 30]);
+            capacity.Tooltip='Maximum saved capacity, measured in nominal frame budgets. A larger bucket can carry more bits forward. Zero capacity prevents carrying savings between frames.';
+            target.Tooltip='When piecewise saving is off, start saving once directly coded bands meet this PAM-relative error target. Lower values request more precision before saving.';
             if strcmp(app.UI.Side(side).Mode.Value,'Variable bitrate')
                 bucket.Value=false; bucket.Enable='off'; capacity.Enable='off'; target.Enable='off';
             end
@@ -209,9 +231,11 @@ classdef ListeningApp < handle
                 'WordWrap','on','FontColor',[.3 .35 .4]);
             message=uilabel(g,'Text','','FontColor',[.8 .15 .15]);
             apply=uibutton(g,'Text','Apply allocation controls','ButtonPushedFcn',@(~,~) app.applyAllocation(side));
+            apply.Tooltip='Validate and save these settings for this side. Then load the comparison to apply them to the audio.';
             app.UI.Dialog=struct('Figure',fig,'Enabled',enabled,'Boundary',boundary,'Numerator',numerator, ...
                 'Denominator',denominator,'Final',final,'Bucket',bucket,'Capacity',capacity,'Target',target, ...
                 'Apply',apply,'Message',message);
+            app.wrapTooltips(fig);
         end
     end
     methods (Access=private)
@@ -231,40 +255,60 @@ classdef ListeningApp < handle
             app.UI.Import=uibutton(top,'Text','Open audio file...', ...
                 'ButtonPushedFcn',@(~,~) app.importFile());
             app.UI.Load=uibutton(top,'Text','Load / generate comparison','ButtonPushedFcn',@(~,~) app.loadComparison());
+            app.UI.Source.Tooltip='Choose a prepared assignment excerpt or an imported file. Selecting a source does not encode it until you load the comparison.';
+            app.UI.Import.Tooltip='Open your own audio. Uses the full file, averages channels to mono, and resamples to 48 kHz if needed. The original file is unchanged.';
+            app.UI.Load.Tooltip='Apply the selected settings to both sides. Missing versions are encoded and decoded; previously generated versions can be reused.';
             app.UI.SourceNote=uilabel(top,'Text','Development excerpt. Speech stays reserved until selected.', ...
                 'FontSize',11,'WordWrap','on');
             sides=uigridlayout(grid,[1 2],'Padding',0,'ColumnSpacing',12);
             labels={'Tonal vs noise maskers','Temporal masking','Adaptive spreading', ...
                 'Enhanced band mapping','Huffman coding','Bandwidth extension (12 kHz)'};
+            tips={ ...
+                'Distinguishes tone-like sounds from noise-like sounds. Tones receive more protection; noise-like maskers can hide more quantization error.', ...
+                'Uses recent sound history: post-masking can allow more error after a loud sound, while pre-echo control limits error spreading before an attack. Choose the components below.', ...
+                'Adjusts how masking spreads into nearby frequencies according to the masker frequency and level, instead of using the same slopes everywhere.', ...
+                'Gives more weight to sensitive, low-threshold frequencies within each band, so a large total band allowance does not hide vulnerable spectral regions.', ...
+                'Uses short binary codes for common quantized magnitudes and separate signs. Preserves those values exactly; saved bits may buy better precision or remain padding at fixed bitrate.', ...
+                'Reconstructs frequencies above 12 kHz from lower-frequency content plus stored shaping information. Choose legacy mirroring or expanded SBR below. High-frequency detail is approximate; neither produces HE-AAC files.'};
             for s=1:2
                 panel=uipanel(sides,'Title',char('A'+s-1),'FontWeight','bold','BackgroundColor','white');
-                g=uigridlayout(panel,[12 2],'ColumnWidth',{145,'1x'}, ...
-                    'RowHeight',{28,28,22,22,22,22,22,22,28,26,26,'1x'},'Padding',[10 6 10 6],'RowSpacing',3);
+                g=uigridlayout(panel,[13 2],'ColumnWidth',{145,'1x'}, ...
+                    'RowHeight',{28,28,22,22,22,22,22,22,28,28,26,26,'1x'},'Padding',[10 6 10 6],'RowSpacing',3);
                 uilabel(g,'Text','Version');
                 kind=uidropdown(g,'Items',{'Original','Encoded'},'ValueChangedFcn',@(~,~) app.markDirty());
+                kind.Tooltip='Original plays the prepared input. Encoded plays audio reconstructed from a .lac file with the settings on this side.';
                 if s==2, kind.Value='Encoded'; end
                 mode=uidropdown(g,'Items',{'Fixed bitrate','Variable bitrate'}, ...
                     'ValueChangedFcn',@(~,~) app.modeChanged(s));
+                mode.Tooltip='Fixed bitrate sets the total file budget. Variable bitrate chooses precision from a masking-relative error target, so file size depends on the sound and PAM settings.';
                 rate=uidropdown(g,'Items',{'64 kb/s','96 kb/s','128 kb/s'},'ItemsData',[64 96 128], ...
                     'Value',96,'ValueChangedFcn',@(~,~) app.markDirty());
+                rate.Tooltip='Total encoded bitrate, including headers and padding. Higher rates provide more capacity for precision; PAM-only comparisons use the same rate on both sides.';
                 checks=gobjects(6,1);
                 for k=1:6
-                    checks(k)=uicheckbox(g,'Text',labels{k},'ValueChangedFcn',@(~,~) app.markDirty());
+                    checks(k)=uicheckbox(g,'Text',labels{k},'Tooltip',tips{k},'ValueChangedFcn',@(~,~) app.markDirty());
                     checks(k).Layout.Row=k+2; checks(k).Layout.Column=[1 2];
                 end
                 uilabel(g,'Text','Temporal components');
                 temporal=uidropdown(g,'Items',{'Post + pre-echo','Post only','Pre-echo only','Bypass'}, ...
                     'ValueChangedFcn',@(~,~) app.markDirty());
+                temporal.Tooltip='Post allows bounded extra masking after a sound. Pre-echo limits threshold growth near attacks. Post + pre-echo enables both; Bypass disables both components even with the master checked.';
+                uilabel(g,'Text','Bandwidth extension');
+                bwe=uidropdown(g,'Items',{'Legacy mirroring','Expanded SBR'},'ItemsData',{'legacy','expanded'}, ...
+                    'ValueChangedFcn',@(~,~) app.markDirty());
+                bwe.Tooltip='Legacy mirrors MDCT coefficients with four envelopes. Expanded SBR adds complex subbands, transient envelopes, selected patches, inverse filtering, noise and missing tones. Side data counts toward bitrate; VBR targets cover the core only. Custom .lac, not HE-AAC.';
                 advanced=uibutton(g,'Text','Piecewise saving / bit bucket...', ...
                     'ButtonPushedFcn',@(~,~) app.allocationControls(s));
-                advanced.Layout.Column=[1 2]; advanced.Layout.Row=10;
+                advanced.Layout.Column=[1 2]; advanced.Layout.Row=11;
+                advanced.Tooltip='Set three masking-relative saving layers and an optional fixed-rate bit bucket. These change bit allocation and are outside the assignment PAM-only comparison.';
                 experiments=uibutton(g,'Text','Codec experiments (5 options)...', ...
                     'ButtonPushedFcn',@(~,~) app.experimentControls(s));
-                experiments.Layout.Column=[1 2]; experiments.Layout.Row=11;
+                experiments.Layout.Column=[1 2]; experiments.Layout.Row=12;
+                experiments.Tooltip='Open zero-run coding, learned Huffman books, smarter quantization, perceptual entropy and variable windows. These are separate experiments, outside the PAM-only comparison.';
                 info=uilabel(g,'Text','Not loaded','WordWrap','on','FontSize',11,'FontColor',[.3 .35 .4]);
-                info.Layout.Column=[1 2]; info.Layout.Row=12;
+                info.Layout.Column=[1 2]; info.Layout.Row=13;
                 defaults=codec_config();
-                app.UI.Side(s)=struct('Kind',kind,'Mode',mode,'Rate',rate,'Checks',checks,'Temporal',temporal, ...
+                app.UI.Side(s)=struct('Kind',kind,'Mode',mode,'Rate',rate,'Checks',checks,'Temporal',temporal,'BWE',bwe, ...
                     'Advanced',advanced,'Policy',defaults.allocation,'Reservoir',defaults.reservoir, ...
                     'ExperimentButton',experiments,'Experiments',defaults.experiments,'Info',info);
             end
@@ -296,6 +340,37 @@ classdef ListeningApp < handle
             app.UI.Save=uibutton(notes,'Text','Save listening notes','ButtonPushedFcn',@(~,~) app.saveNotes());
             app.UI.Status=uilabel(grid,'Text','Choose A and B, then load the comparison. All feature switches default off.', ...
                 'WordWrap','on','FontSize',11);
+            app.UI.A.Tooltip='Select side A at the current playback position.';
+            app.UI.B.Tooltip='Select side B at the current playback position.';
+            app.UI.Play.Tooltip='Play or pause the selected side within the chosen region.';
+            app.UI.Stop.Tooltip='Stop playback and return to the start of the chosen region.';
+            app.UI.Seek.Tooltip='Move to a time within the chosen region; A and B stay aligned.';
+            app.UI.Start.Tooltip='Start of the listening region in seconds.';
+            app.UI.Finish.Tooltip='End of the listening region in seconds. The region must be at least 20 milliseconds long.';
+            app.UI.Loop.Tooltip='Repeat the chosen region instead of stopping at its end.';
+            app.UI.Volume.Tooltip='Apply the same playback gain to A and B. Does not change the encoded files or independently normalize the two versions.';
+            app.UI.Notes.Tooltip='Record what you hear, including artifacts, time region and preference. Save while the intended comparison is loaded.';
+            app.UI.Save.Tooltip='Save notes and both sides settings to a local JSON file. The original audio and current reports are not modified.';
+            app.wrapTooltips(app.Figure);
+        end
+        function wrapTooltips(~,fig)
+            controls=findall(fig,'-property','Tooltip');
+            for c=controls'
+                words=split(strjoin(string(c.Tooltip),' '));
+                if all(strlength(words)==0), continue; end
+                lines={}; line='';
+                for k=1:numel(words)
+                    word=char(words(k));
+                    if numel(line)+numel(word)+1>82
+                        lines{end+1}=line; line=word; %#ok<AGROW>
+                    elseif isempty(line)
+                        line=word;
+                    else
+                        line=[line ' ' word]; %#ok<AGROW>
+                    end
+                end
+                c.Tooltip=[lines {line}];
+            end
         end
         function cfg=selectedConfig(app,side)
             controls=app.UI.Side(side); cfg=codec_config();
@@ -308,6 +383,7 @@ classdef ListeningApp < handle
             for k=1:6, cfg.features.(names{k})=controls.Checks(k).Value; end
             cfg.pam.temporal.postMasking=ismember(controls.Temporal.Value,{'Post + pre-echo','Post only'});
             cfg.pam.temporal.preEchoControl=ismember(controls.Temporal.Value,{'Post + pre-echo','Pre-echo only'});
+            cfg.bwe.mode=controls.BWE.Value;
             cfg.allocation=controls.Policy; cfg.reservoir=controls.Reservoir;
             cfg.experiments=controls.Experiments;
             if strcmp(cfg.rateMode,'vbr'), cfg.reservoir.enabled=false; end
@@ -352,12 +428,14 @@ classdef ListeningApp < handle
                 controls.Rate.Items={'Higher quality (-6 dB)','Standard (0 dB)','Smaller file (+6 dB)', ...
                     'Smaller file (+9 dB)','Smallest file (+12 dB)'};
                 controls.Rate.ItemsData=[-6 0 6 9 12]; controls.Rate.Value=0;
+                controls.Rate.Tooltip='Target error relative to the PAM allowance, not waveform SNR. 0 dB equals the allowance; -6 requests less error; positive settings allow more error and usually smaller files. Piecewise mode uses its own limit.';
             else
                 controls.Rate.ItemsData=[];
                 controls.Rate.Items={'64 kb/s','96 kb/s','128 kb/s'};
                 controls.Rate.ItemsData=[64 96 128]; controls.Rate.Value=96;
+                controls.Rate.Tooltip='Total encoded bitrate, including headers and padding. Higher rates provide more capacity for precision; PAM-only comparisons use the same rate on both sides.';
             end
-            app.markDirty();
+            app.wrapTooltips(app.Figure); app.markDirty();
         end
         function markDirty(app)
             app.stopPlayback(true); app.Dirty=true;
@@ -391,6 +469,7 @@ classdef ListeningApp < handle
                 controls.Mode.Enable=app.onOff(encoded);
                 for k=1:6, controls.Checks(k).Enable=app.onOff(encoded); end
                 controls.Temporal.Enable=app.onOff(encoded && controls.Checks(2).Value);
+                controls.BWE.Enable=app.onOff(encoded && controls.Checks(6).Value);
             end
             app.UI.A.BackgroundColor=[.94 .94 .94]; app.UI.B.BackgroundColor=[.94 .94 .94];
             buttons=[app.UI.A app.UI.B]; buttons(app.Active).BackgroundColor=[.68 .83 .98];

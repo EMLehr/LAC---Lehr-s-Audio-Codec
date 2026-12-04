@@ -49,6 +49,7 @@ The functions are grouped by purpose, with their original stage numbers preserve
 | 11 | `stage11_allocation`, `stage11_verify_allocation`, `stage11_verify_gui` | Piecewise allocation and bucket |
 | 12 | `stage12_experiments`, `stage12_verify_experiments`, `stage12_verify_gui` | Five additional codec experiments |
 | 13 | `stage13_submission` | Final baseline/combined-PAM comparison; see [submission reproduction](SUBMISSION.md) |
+| 14 | `stage14_sbr`, `stage14_verify_sbr`, `stage14_verify_gui` | Expanded SBR, legacy comparison and tooltip/UI checks |
 
 All `verify` functions are in `tests/`; preparation and encode/decode/evaluation workflows are in `stages/`. Later regression tests may require earlier generated fixtures; each feature document specifies its prerequisites. Stages consume files, not variables left in the base workspace.
 

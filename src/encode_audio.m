@@ -3,6 +3,9 @@ function stats = encode_audio(inputPath,outputPath,cfg)
 if nargin<3, cfg=codec_config(); end
 pac.validate_config(cfg);
 assert(cfg.targetKbps*1000==round(cfg.targetKbps*1000),'pac:Config','Bitrate must be integer bits/s.');
+if cfg.features.bandwidthExtension && strcmp(pac.sbr_mode(cfg),'expanded')
+    stats=pac.encode_sbr(inputPath,outputPath,cfg); return
+end
 [~,experimental]=pac.experiment_settings(cfg);
 if experimental, stats=pac.encode_experimental(inputPath,outputPath,cfg); return; end
 [rateMode,distortionDB]=pac.rate_settings(cfg); vbr=strcmp(rateMode,'vbr');
