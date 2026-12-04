@@ -18,9 +18,9 @@ Keep these original files in the project root (not committed):
 
 | Excerpt | Original filename |
 | --- | --- |
-| Harpsichord | `40_harpsichord_arpegio_melodious_phrase_stereo.wav` |
-| Castanets | `27_castanets_single_tone_rhythm_stereo.wav` |
-| English female speech | `49_female_speech_english_mono.wav` |
+| Harpsichord | [40_harpsichord_arpegio_melodious_phrase_stereo.wav](https://qoaformat.org/samples/sqam/40_harpsichord_arpegio_melodious_phrase_stereo.wav) |
+| Castanets | [27_castanets_single_tone_rhythm_stereo.wav](https://qoaformat.org/samples/sqam/27_castanets_single_tone_rhythm_stereo.wav) |
+| English female speech | [49_female_speech_english_mono.wav](https://qoaformat.org/samples/sqam/49_female_speech_english_mono.wav) |
 
 Download them from the [QOA SQAM collection](https://qoaformat.org/samples/) and follow the [EBU collection's usage terms](https://qc.ebu.io/testmaterials/523/) for testing and evaluation. The supplied files are 44.1 kHz stereo, including speech despite its filename.
 
@@ -48,6 +48,7 @@ The functions are grouped by purpose, with their original stage numbers preserve
 | 10 | `stage10_vbr`, `stage10_verify_vbr`, `stage10_verify_vbr_gui` | VBR |
 | 11 | `stage11_allocation`, `stage11_verify_allocation`, `stage11_verify_gui` | Piecewise allocation and bucket |
 | 12 | `stage12_experiments`, `stage12_verify_experiments`, `stage12_verify_gui` | Five additional codec experiments |
+| 13 | `stage13_submission` | Final baseline/combined-PAM comparison; see [submission reproduction](SUBMISSION.md) |
 
 All `verify` functions are in `tests/`; preparation and encode/decode/evaluation workflows are in `stages/`. Later regression tests may require earlier generated fixtures; each feature document specifies its prerequisites. Stages consume files, not variables left in the base workspace.
 

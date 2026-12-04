@@ -4,7 +4,15 @@ A MATLAB perceptual audio codec for exploring psychoacoustic models, compression
 
 ## Use it
 
-Requires MATLAB (tested with R2025b). Preparing source audio also requires Signal Processing Toolbox; encoding and decoding do not require Audio Toolbox.
+Requires MATLAB (tested with R2025b). Resampling audio requires Signal Processing Toolbox; 48 kHz input and the codec itself do not require it. No Audio Toolbox is needed. The listening GUI needs the MATLAB desktop and an audio output device.
+
+Clone the repository, or download and extract its ZIP from GitHub:
+
+```text
+git clone https://github.com/EMLehr/LAC---Lehr-s-Audio-Codec.git
+```
+
+Audio, supplied reference materials and generated results are excluded. Use your own audio below, or download the three assignment excerpts.
 
 Set MATLAB's current folder to this project and run:
 
@@ -16,7 +24,7 @@ Choose an excerpt, configure A/B as original or encoded audio, and click **Load 
 
 For your own audio, click **Open audio file...**, select a file, then **Load / generate comparison**. The full file is converted to 48 kHz mono for both sides, preserving levels and leaving the source untouched. Longer files take longer to encode; WAV or FLAC avoids prior lossy compression.
 
-**First-time setup:** place the three SQAM WAVs in the project root, then run `lac_setup; stage1_prepare_inputs`. See [input preparation](docs/WORKFLOWS.md#prepare-the-audio) for filenames and downloads. Open a fresh GUI window after updating the code.
+**Built-in assignment excerpts:** place the three SQAM WAVs in the project root, then run `lac_setup; stage1_prepare_inputs`. See [input preparation](docs/WORKFLOWS.md#prepare-the-audio) for filenames and downloads. This step is unnecessary when using **Open audio file...**; a new clone may initially report that the default prepared excerpt is missing. Open a fresh GUI window after updating the code.
 
 For command-line encoding and decoding:
 

@@ -99,84 +99,6 @@ def assemble():
 
 
 def write_instructions(rows):
-    text = '''LAC SUBMISSION - BASELINE AND COMBINED PAM
-
-Start with LAC_results_report.pdf (or the editable HTML version).
-Listening observations are NOT YET ASSESSED for all 18 conditions. This is the
-remaining assignment item; the included worksheet contains no invented ratings.
-
-CONTENTS
-encoded/    18 custom .lac files, three sources x two models x three rates
-decoded/    18 aligned 48 kHz mono decoded float32 WAV files
-inputs/     Three prepared 10-second originals (WAV) and authoritative doubles (MAT)
-figures/    Spectrum, baseline and combined masking curves; allocation; frame data
-results/    Full-precision CSV/JSON measurements, frozen settings, per-file statistics
-validation/ Unquantized reconstruction, mechanics, fresh-process decoding and byte checks
-source/     MATLAB implementation, workflows, tests and Python report assembler
-listening_observations.csv / listening_worksheet.html  Unfilled listening records
-SHA256SUMS.txt  File integrity hashes, excluding this hash file
-
-MODELS AND LABELS
-baseline: all improvements disabled.
-tonal_temporal_spreading_mapping: all four PAM improvements enabled together.
-Non-PAM tools are OFF for both models. Every filename identifies source, model and
-target rate; results/measurements.csv records actual rate, which equals target for
-every file. Original duration is 10 seconds; every decoded file has 480000 samples.
-Size accounting uses the .lac binary, not the playback WAV size.
-
-STANDALONE DECODE
-In MATLAB, change to source/ and run:
-  lac_setup
-  decode_audio('../encoded/speech_baseline_96k.lac','speech_decoded.wav');
-No input audio, encoder workspace, JSON, diagnostic MAT file or codebook is needed.
-
-REPRODUCE AUDIO AND MEASUREMENTS
-MATLAB R2025b (tested), base MATLAB for codec and evaluation. Signal Processing
-Toolbox is needed only to resample original recordings. Prepared MAT inputs are
-included, so resampling is not needed for the following commands.
-From source/ in MATLAB:
-  lac_setup
-  if ~isfolder('outputs/prepared'), mkdir('outputs/prepared'); end
-  copyfile('../inputs/*.mat','outputs/prepared');
-  copyfile('../inputs/*.wav','outputs/prepared');
-  copyfile('../inputs/preparation.json','outputs/prepared/manifest.json');
-Then run these commands in SEPARATE shell processes from source/:
-  matlab -batch "lac_setup; stage2_verify_transform; stage13_submission('encode');"
-  matlab -batch "lac_setup; stage13_submission('decode');"
-  matlab -batch "lac_setup; stage13_submission('evaluate');"
-Raw reproduced outputs appear in source/outputs/submission_all_pam_work/.
-The first-10-second preparation procedure is in stage1_prepare_inputs.m; original
-SQAM downloads are at https://qoaformat.org/samples/ . Respect the EBU sound-system
-testing/evaluation terms at https://qc.ebu.io/testmaterials/523/ . Supplied reference
-PDFs and original full recordings are not included.
-
-REPRODUCE THE REPORT PACKAGE (OPTIONAL)
-The package assembler uses Python 3 with reportlab and Pillow for formatting only.
-It expects the usual project prepared inputs, validation JSON and MATLAB logs.
-From the project root, after the above stages and stage3_verify_codec /
-stage5_verify_temporal, run: python stages/build_submission.py
-The numerical results are produced entirely by MATLAB; Python does no encoding.
-
-LISTENING
-In source/, run listening_gui after placing the prepared MAT inputs as above.
-Compare Original against each version, and Baseline against Combined at the same
-rate. For Combined enable only the first four feature checkboxes; temporal mode
-is Post + pre-echo. Keep common playback gain and note source/rate/time/artifacts.
-Alternatively listen to inputs/*.wav and decoded/*.wav in a player without
-independent loudness normalization. Enter observations in the CSV or HTML worksheet.
-
-REPORT SCOPE
-The primary comparison is the combined four-PAM configuration requested by the
-user. It measures their joint effect and does not isolate individual contributions.
-No individual-PAM or non-PAM experimental result sets are included.
-'''
-    recorded,baseline=coverage(OUT)
-    if recorded:
-        text=text.replace('Listening observations are NOT YET ASSESSED for all 18 conditions. This is the\nremaining assignment item; the included worksheet contains no invented ratings.',
-            f'Listening observations are recorded for {recorded} of 18 conditions ({baseline} baseline).\nSee listening_observations.csv; unrecorded conditions remain unassessed.')
-        text=text.replace('Unfilled listening records','Listening records and remaining blanks')
-    (OUT / 'START_HERE.txt').write_text(text, encoding='utf-8')
-    (OUT / 'source' / 'README.txt').write_text('See ../START_HERE.txt for setup, standalone decoding and reproduction.\n', encoding='utf-8')
     fields = ['source', 'model', 'targetKbps', 'actualKbps', 'status', 'timeRegion', 'audibleArtifacts', 'comparisonNotes', 'playbackEquipment']
     if not (OUT / 'listening_observations.csv').exists():
         with (OUT / 'listening_observations.csv').open('w', newline='', encoding='utf-8') as f:
@@ -274,7 +196,7 @@ def write_report(rows):
     p(f"Unquantized reconstruction: {len(transform)} cases covering silence, tones, noise, first/last-sample impulses and lengths from 1 to 480,000 samples, including non-hop-aligned lengths. Worst absolute error: {max(r['maxError'] for r in transform):.3e}. Nine mechanics round trips and 15 symbol-width cases pass. All 18 final files decode in a fresh MATLAB process using only their binaries and decoder code; all restore the expected length. {regression_text}")
     p('The custom LAC binary stores sample count, transform/band information and every reconstruction-critical width, scale and coefficient. The decoder does not run the PAM or load original audio, encoder diagnostics or external per-file metadata. Source/docs/BITSTREAM.md documents the format. This comparison uses version 1 for both models.')
     h('Reproduction')
-    p('Tested with MATLAB R2025b Update 1. The codec uses base MATLAB; initial resampling needs Signal Processing Toolbox. Included prepared MAT inputs allow reproduction without resampling. START_HERE.txt contains setup and exact commands. The three stage13_submission actions—encode, decode and evaluate—are run separately, with lac_setup called in each fresh process. Python is used only to format this report and assemble the package.')
+    p('Tested with MATLAB R2025b Update 1. The codec uses base MATLAB; initial resampling needs Signal Processing Toolbox. Included prepared MAT inputs allow reproduction without resampling. REPRODUCE.txt contains setup and exact commands; START_HERE.html links all submission materials. The three stage13_submission actions—encode, decode and evaluate—are run separately, with lac_setup called in each fresh process. Python is used only to format this report and assemble the package.')
     p('The archive contains the 18 encoded/decoded pairs, three prepared reference excerpts, full-precision measurements, settings, plotting data, validation records and source code. SHA256SUMS.txt records file integrity hashes. Output labels identify source, model and target rate; measurements.csv gives the matching actual rate. Both models preserve original levels and sample alignment.')
     h('Limits of the results')
     p('The joint four-PAM comparison cannot attribute changes to one feature. It is broader than the assignment’s requested single-improvement investigation. Numerical gains do not prove audible gains. The hearing reference is assumed, masking is simplified, the allocator is greedy and finite bit budgets can exceed estimated allowances. Fixed windows can still spread quantization error around attacks. Speech was not used to tune parameters; no further parameter choices were made from its final results.')
@@ -295,6 +217,8 @@ def write_report(rows):
 
 
 def seal():
+    from submission_index import write_index
+    write_index(OUT)
     files=sorted(p for p in OUT.rglob('*') if p.is_file() and p.name!='SHA256SUMS.txt')
     assert not any(p.name=='AGENTS.md' for p in files)
     assert len(list((OUT/'encoded').glob('*.lac')))==18

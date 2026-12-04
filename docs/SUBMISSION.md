@@ -11,7 +11,7 @@ matlab -batch "lac_setup; stage13_submission('evaluate'); stage3_verify_codec; s
 python stages/build_submission.py
 ```
 
-The preparation stage must already have produced `outputs/prepared/`. Numerical processing is MATLAB; the optional report/package assembler requires Python 3, ReportLab and Pillow. On Windows it embeds Times New Roman from the system font folder.
+The preparation stage must already have produced `outputs/prepared/`. Numerical processing is MATLAB; the optional report/package assembler requires Python 3.9+, ReportLab, Pillow and tzdata. On Windows it embeds Times New Roman from the system font folder.
 
 Outputs:
 
@@ -19,7 +19,11 @@ Outputs:
 - `outputs/LAC_submission/`: organized submission with 18 encoded/decoded pairs, prepared reference inputs, PDF and editable HTML report, CSV/JSON results, masking figure, validation records and source code.
 - `outputs/LAC_submission.zip`: the same submission in one archive, with integrity hashes.
 
-`LAC_short_report.pdf` and its HTML counterpart provide a one-page, bullet-point version covering only audio outputs, the masking curve and compression/evaluation results, without equations. The original six-page report remains available. Run `python stages/build_short_report.py` to rebuild only the short report and refresh the archive without changing the longer report.
+Open **`START_HERE.html`** in the submission folder. Its four sections follow the assignment and link every original and encoded/decoded pair, with target and actual rates alongside them. `LAC_short_report.pdf` is the primary one-page report; the six-page report is an optional technical appendix. `REPRODUCE.txt` contains standalone encoding/decoding examples, separate-process reproduction commands and instructions for preserving listening records during a report rebuild. Dependencies are listed in `source/DEPENDENCIES.txt`.
+
+`LAC_short_report.pdf` and its HTML counterpart cover only audio outputs, the masking curve and compression/evaluation results, without equations. Run `python stages/build_short_report.py` to rebuild only the short report and refresh the index and archive without changing the longer report.
+
+The December 4 submission audit reproduced all 18 conditions from a separate copy of the submitted source and prepared inputs. All 18 binaries and WAVs matched byte for byte, all numerical measurement rows matched, and the masking-frame data matched. Unquantized reconstruction passed 55 cases (maximum error 3.407e-13), with mechanics and temporal checks also passing. The package records these checks in `validation/submission_audit.json`. Baseline listening remains the outstanding submission requirement.
 
 The report contains only the baseline/combined comparison, not individual PAM or non-PAM experiment results. The combined design measures joint effects and does not isolate the assignment's requested single improvement. Nine combined-PAM listening observations have been imported from 12 GUI JSON saves; three duplicate saves were consolidated. All nine baseline listening conditions remain unassessed. No audible preference over baseline is inferred from original-versus-combined notes or objective measurements.
 

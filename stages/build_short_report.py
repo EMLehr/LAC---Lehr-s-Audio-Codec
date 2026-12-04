@@ -104,6 +104,6 @@ def build():
 
 if __name__=='__main__':
     build()
-    for name in ['build_submission.py','build_short_report.py','submission_listening.py']:
+    for name in ['build_submission.py','build_short_report.py','submission_listening.py','submission_index.py']:
         shutil.copy2(ROOT/'stages'/name,OUT/'source'/'stages'/name)
     seal()
