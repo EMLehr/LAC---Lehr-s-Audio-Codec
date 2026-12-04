@@ -1,0 +1,24 @@
+# Submission package
+
+The final comparison is **baseline versus all four PAM improvements together**, as requested. Every non-PAM option is off. All three prepared ten-second excerpts, including final-test speech, are evaluated at CBR 64, 96 and 128 kb/s. Existing PAM parameters were retained without speech-based tuning.
+
+From the project root, run in separate processes:
+
+```text
+matlab -batch "lac_setup; stage2_verify_transform; stage13_submission('encode');" -logfile outputs/submission_all_pam_encode.log
+matlab -batch "lac_setup; stage13_submission('decode');" -logfile outputs/submission_all_pam_decode.log
+matlab -batch "lac_setup; stage13_submission('evaluate'); stage3_verify_codec; stage5_verify_temporal;" -logfile outputs/submission_all_pam_evaluate.log
+python stages/build_submission.py
+```
+
+The preparation stage must already have produced `outputs/prepared/`. Numerical processing is MATLAB; the optional report/package assembler requires Python 3, ReportLab and Pillow. On Windows it embeds Times New Roman from the system font folder.
+
+Outputs:
+
+- `outputs/submission_all_pam_work/`: raw encoded files, diagnostics, fresh-process decode verification, measurements, frozen settings and masking-curve data.
+- `outputs/LAC_submission/`: organized submission with 18 encoded/decoded pairs, prepared reference inputs, PDF and editable HTML report, CSV/JSON results, masking figure, validation records and source code.
+- `outputs/LAC_submission.zip`: the same submission in one archive, with integrity hashes.
+
+The report contains only the baseline/combined comparison, not individual PAM or non-PAM experiment results. The combined design measures joint effects and does not isolate the assignment's requested single improvement. Listening observations are explicitly marked unassessed; the included worksheet is for real listener observations. No audible preference is inferred from objective measurements.
+
+Generated materials remain local under `outputs/` and are not committed to GitHub. The archive excludes AGENTS.md, original full recordings, supplied reference materials and Git history. Prepared SQAM excerpts are included for sound-system testing/evaluation with source/usage links in the package.

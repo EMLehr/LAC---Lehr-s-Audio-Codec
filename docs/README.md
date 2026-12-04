@@ -7,6 +7,7 @@ Start with the [project README](../README.md) for setup, listening, and a short 
 - [Workflows](WORKFLOWS.md): input preparation, stage commands, tests, outputs, and source organization.
 - [Assignment settings](ASSIGNMENT.md): exact restrictions for the PAM-only comparison.
 - [Listening GUI](LISTENING_GUI.md): A/B playback, shared gain, cache, notes, and controls.
+- [Submission package](SUBMISSION.md): baseline/combined-PAM audio, final measurements, report and reproduction.
 
 ## Algorithms and results
 
