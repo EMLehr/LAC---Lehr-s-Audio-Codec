@@ -19,7 +19,7 @@ Outputs:
 - `outputs/LAC_submission/`: organized submission with 18 encoded/decoded pairs, prepared reference inputs, PDF and editable HTML report, CSV/JSON results, masking figure, validation records and source code.
 - `outputs/LAC_submission.zip`: the same submission in one archive, with integrity hashes.
 
-`LAC_short_report.pdf` and its HTML counterpart provide a two-page, bullet-point version limited to the assignment requirements. The original six-page report remains available. Run `python stages/build_short_report.py` to rebuild only the short report and refresh the archive without changing the longer report.
+`LAC_short_report.pdf` and its HTML counterpart provide a one-page, bullet-point version covering only audio outputs, the masking curve and compression/evaluation results, without equations. The original six-page report remains available. Run `python stages/build_short_report.py` to rebuild only the short report and refresh the archive without changing the longer report.
 
 The report contains only the baseline/combined comparison, not individual PAM or non-PAM experiment results. The combined design measures joint effects and does not isolate the assignment's requested single improvement. Listening observations are explicitly marked unassessed; the included worksheet is for real listener observations. No audible preference is inferred from objective measurements.
 
