@@ -12,5 +12,7 @@ outputs/
 *.m~
 slprj/
 codegen/
+__pycache__/
+*.pyc
 # Local agent instructions are not published.
 AGENTS.md

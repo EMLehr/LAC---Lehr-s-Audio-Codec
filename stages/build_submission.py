@@ -302,4 +302,6 @@ def seal():
 
 
 if __name__=='__main__':
-    assemble(); seal()
+    assemble()
+    from build_short_report import build
+    build(); seal()
